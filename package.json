@@ -1,0 +1,23 @@
+{
+  "name": "medilingo-web",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.22.0"},
+  "scripts": {
+    "dev": "quasar dev",
+    "build": "quasar build && vue-tsc --noEmit",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "pinia": "^3.0.0",
+    "quasar": "^2.18.0",
+    "vue": "^3.5.0",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@quasar/app-vite": "^2.4.0",
+    "@types/node": "^22.0.0",
+    "typescript": "~5.7.3",
+    "vue-tsc": "^2.2.0"
+  }
+}
