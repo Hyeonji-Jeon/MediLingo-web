@@ -44,6 +44,12 @@ button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 3px solid #297f74; outline-offset: 2px; }
 .row, .languages { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .languages { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 16px; }
+.language-settings {
+  display: flex; flex-wrap: wrap; gap: 6px 14px;
+  min-width: 0; margin: 12px 0; border: 1px solid #d6e4e4; border-radius: 7px; padding: 8px;
+}
+.language-settings legend { font-weight: 600; }
+.language-settings label { display: flex; align-items: center; margin: 0; }
 .footer-row, .queue-row, .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .notice { color: #813610; }
 .notice:empty { display: none; }
@@ -56,11 +62,13 @@ button:disabled { opacity: .55; cursor: default; }
 .design-sample { max-height: 360px; margin: 18px 0 0; }
 .card-face {
   height: 100%; width: 100%; overflow: hidden; overflow-wrap: anywhere;
+  display: flex; flex-direction: column; gap: 1.5mm;
   background: white; color: #141414; border: .25mm solid #222;
   padding: 2.5mm;
   font-size: 10pt; line-height: 1.28;
 }
-.card-face strong { display: block; font-size: 12pt; margin-bottom: 1.5mm; }
+.card-face > * { flex-shrink: 0; }
+.card-face strong { display: block; font-size: 12pt; }
 .card-face[data-design="simple-color"] {
   border-color: #357e77;
   border-top-width: 1.2mm;
@@ -73,17 +81,18 @@ button:disabled { opacity: .55; cursor: default; }
   border-bottom: .25mm solid #252525;
   padding-bottom: 1mm;
 }
-.card-header { margin-bottom: 1.5mm; }
+.card-emphasis { color: inherit; font-weight: 750; white-space: pre-wrap; }
+.card-name + .card-emphasis { margin-top: .75mm; }
 .card-specs { font-size: 9pt; }
 .card-specs {
-  margin-top: .65mm; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums;
+  text-align: right; font-weight: 700; font-variant-numeric: tabular-nums;
 }
 .card-name, .card-description { white-space: pre-wrap; }
 .card-description { margin: 0; }
 .card-language + .card-language { margin-top: 1.15mm; }
 .card-face[data-design="shelf-teal"] { border-color: #28736f; }
 .card-face[data-design="shelf-teal"] .card-header {
-  margin: -2.5mm -2.5mm 2mm;
+  margin: -2.5mm -2.5mm 0;
   padding: 2mm 2.5mm 1.5mm;
   border-top: 1.4mm solid #165d59;
   border-bottom: .25mm solid #6b9d99;
@@ -98,10 +107,11 @@ button:disabled { opacity: .55; cursor: default; }
 .card-face[data-design="shelf-coral"] .card-descriptions {
   border-top: .25mm solid #d9aca0; padding-top: 1.5mm;
 }
-.card-face[data-design="shelf-coral"] .card-specs { color: #733122; }
+.card-face[data-design="shelf-coral"] .card-specs { order: 1; color: #733122; text-align: center; }
 .card-face[data-design="shelf-navy"] { border-left: 1.6mm solid #193b60; }
 .card-face[data-design="shelf-navy"] .card-header { border-bottom: .6mm solid #c58733; padding-bottom: .75mm; }
 .card-face[data-design="shelf-navy"] .card-name { color: #193b60; }
+.card-face[data-design="shelf-navy"] .card-emphasis { color: #193b60; }
 .card-face[data-design="shelf-navy"] .card-specs { color: #193b60; }
 .sheet-preview { margin-top: 16px; }
 .sheet-scroll { overflow: auto; max-height: 75vh; margin-top: 10px; background: #e7efef; padding: 12px; }

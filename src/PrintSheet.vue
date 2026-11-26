@@ -1,9 +1,8 @@
 <script lang="ts">
-type Description = { language: string; text: string }
-type CardDetails = { name: string; capacityAndPrice: string; design: string }
+import type { CardDescription, CardDetails } from './CardFace.vue'
 
 export type PrintItem = {
-  id: number; card: CardDetails; front: Description[]; back: Description[];
+  id: number; card: CardDetails; design: string; front: CardDescription[]; back: CardDescription[];
   width: number; height: number; quantity: number
 }
 </script>
@@ -22,7 +21,8 @@ defineProps<{
     <div v-for="(entry, index) in sheet" :key="index" class="positioned"
       :style="{ left: (back ? entry.backX : entry.x) + 'mm', top: entry.y + 'mm',
         width: entry.item.width + 'mm', height: entry.item.height + 'mm' }">
-      <CardFace v-bind="entry.item.card" :descriptions="back ? entry.item.back : entry.item.front" />
+      <CardFace :card="entry.item.card" :design="entry.item.design"
+        :descriptions="back ? entry.item.back : entry.item.front" />
     </div>
   </div>
 </template>

@@ -1,27 +1,27 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useCardApiStore } from './stores/cardApi'
 import CardFace from './CardFace.vue'
 import AutoGrowTextarea from './AutoGrowTextarea.vue'
 import PrintSheet, { type PrintItem } from './PrintSheet.vue'
+import { formatCardSpecs } from './cardDisplay.mjs'
 import { packSheets, validQuantity, validSize } from './print.mjs'
 
 const languages = [
   { label: '영어', tag: 'en' },
-  { label: '중국어', tag: 'zh-Hans' },
+  { label: '중국어 간체', tag: 'zh-Hans' },
   { label: '일본어', tag: 'ja' },
 ]
+const languageOptions = [{ label: '한국어', tag: 'ko' }, ...languages]
 const cardApi = useCardApiStore()
 const { templates, templateStatus, translating: busy } = storeToRefs(cardApi)
-const templateId = ref<number>()
-const name = ref('')
-const capacity = ref('')
-const price = ref<number | ''>('')
-const description = ref('')
-const width = ref(90)
-const height = ref(65)
-const duplex = ref(false)
+const cardSettings = reactive({ templateId: undefined as number | undefined, width: 90, height: 65, duplex: false })
+const cardInfo = reactive({ name: '', quantity: '', capacity: '', price: '' as number | '', emphasis: '', description: '' })
+const displaySettings = reactive({
+  languageTags: languageOptions.map(({ tag }) => tag),
+  priceSeparator: 'slash' as 'slash' | 'space',
+})
 const translations = ref(['', '', ''])
 const items = ref<PrintItem[]>([])
 const printDuplex = ref(false)
@@ -36,34 +36,38 @@ const printArea = ref<HTMLElement>()
 let nextId = 0
 let translationRequest: AbortController | undefined
 
-const source = computed(() => description.value.trim())
-const validPrice = computed(() => price.value === '' || (
-  Number.isInteger(price.value) && price.value >= 0 && price.value <= 2147483647
+const source = computed(() => cardInfo.description.trim())
+const validPrice = computed(() => cardInfo.price === '' || (
+  Number.isInteger(cardInfo.price) && cardInfo.price >= 0 && cardInfo.price <= 2147483647
 ))
 const formattedPrice = computed(() =>
-  price.value !== '' && validPrice.value ? '₩' + price.value.toLocaleString('ko-KR') : '')
+  cardInfo.price !== '' && validPrice.value ? '₩' + cardInfo.price.toLocaleString('ko-KR') : '')
 const sourceLength = computed(() => [...source.value].length)
-const selectedTemplate = computed(() => templates.value.find(item => item.templateId === templateId.value))
+const selectedTemplate = computed(() => templates.value.find(item => item.templateId === cardSettings.templateId))
 const design = computed(() => selectedTemplate.value?.templateKey ?? 'print-monochrome')
-const canPreview = computed(() => validSize(width.value, height.value))
+const canPreview = computed(() => validSize(cardSettings.width, cardSettings.height))
 const draftCard = computed(() => ({
-  name: name.value,
-  capacityAndPrice: [capacity.value.trim(), formattedPrice.value].filter(Boolean).join(' / '),
-  design: design.value,
+  name: cardInfo.name,
+  emphasis: cardInfo.emphasis.trim(),
+  specs: formatCardSpecs(cardInfo.quantity, cardInfo.capacity, formattedPrice.value, displaySettings.priceSeparator),
 }))
-const draftFaces = computed(() => {
-  const original = source.value ? [{ language: 'ko', text: source.value }] : []
-  const translated = languages.map(({ tag }, code) => ({
-    language: tag, text: translations.value[code],
-  })).filter(({ text }) => text.trim())
-  return duplex.value ? [original, translated] : [[...original, ...translated]]
-})
+const visibleTranslations = computed(() => languages.map(({ tag, label }, code) => ({
+  language: tag, label, text: translations.value[code],
+})).filter(({ language }) => displaySettings.languageTags.includes(language)))
+const visibleDescriptions = computed(() => [
+  ...(displaySettings.languageTags.includes('ko') ? [{ language: 'ko', text: source.value }] : []),
+  ...visibleTranslations.value,
+].filter(({ text }) => text.trim()))
+const draftFaces = computed(() => cardSettings.duplex
+  ? [visibleDescriptions.value.slice(0, 1), visibleDescriptions.value.slice(1)]
+  : [visibleDescriptions.value])
+const reviewLanguages = computed(() => visibleTranslations.value.filter(({ text }) => text.trim())
+  .map(({ label }) => label).join('·'))
 const printDraftIssue = computed(() => {
   if (!selectedTemplate.value) return '인쇄하려면 디자인을 선택하세요.'
-  if (!name.value.trim()) return '인쇄하려면 약품명을 입력하세요.'
+  if (!cardInfo.name.trim()) return '인쇄하려면 약품명을 입력하세요.'
   if (sourceLength.value > 500) return '한국어 설명을 500자 이내로 입력하세요.'
   if (!validPrice.value || !canPreview.value) return '가격과 카드 규격을 확인하세요.'
-  if (busy.value) return '번역이 끝나면 인쇄 목록에 추가할 수 있습니다.'
   return ''
 })
 const validQueue = computed(() => items.value.length > 0 && items.value.every(item => validQuantity(item.quantity)))
@@ -72,11 +76,11 @@ const pages = computed(() => sheets.value.flatMap(sheet => printDuplex.value
   ? [{ sheet, back: false }, { sheet, back: true }] : [{ sheet, back: false }]))
 const activePage = computed(() => Math.min(pageIndex.value, Math.max(0, pages.value.length - 1)))
 const currentPage = computed(() => pages.value[activePage.value])
-const draftStyle = computed(() => ({ width: width.value + 'mm', height: height.value + 'mm' }))
+const draftStyle = computed(() => ({ width: cardSettings.width + 'mm', height: cardSettings.height + 'mm' }))
 
 async function loadTemplates() {
   await cardApi.loadTemplates()
-  templateId.value ??= templates.value[0]?.templateId
+  cardSettings.templateId ??= templates.value[0]?.templateId
 }
 onMounted(() => {
   void loadTemplates()
@@ -99,7 +103,7 @@ async function translate() {
     if (request.signal.aborted) return
     translations.value = languages.map((_, code) =>
       results.find(item => item.languageCode === code)?.description ?? '')
-    translationStatus.value = '원문과 대조해 각 번역을 검토해 주세요.'
+    translationStatus.value = '번역이 완료되었습니다.'
   } catch (error) {
     if (!request.signal.aborted) {
       translationStatus.value = error instanceof Error ? error.message : '번역 요청에 실패했습니다.'
@@ -119,7 +123,7 @@ function checkPreviewOverflow() {
   previewOverflow.value = hasOverflow(previewArea.value)
 }
 
-watch([draftCard, draftFaces, draftStyle, previewArea], () => {
+watch([design, draftCard, draftFaces, draftStyle, previewArea], () => {
   draftStatus.value = ''
   checkPreviewOverflow()
 }, { flush: 'post' })
@@ -129,13 +133,14 @@ function confirmReviewAndAddToPrint() {
   if (printDraftIssue.value) return
   checkPreviewOverflow()
   if (previewOverflow.value) return
-  if (items.value.length && duplex.value !== printDuplex.value) {
+  if (items.value.length && cardSettings.duplex !== printDuplex.value) {
     draftStatus.value = '단면과 양면 카드는 각각 인쇄해 주세요.'
     return
   }
-  printDuplex.value = duplex.value
+  printDuplex.value = cardSettings.duplex
   items.value.push({
-    id: ++nextId, card: draftCard.value, width: width.value, height: height.value, quantity: 1,
+    id: ++nextId, card: draftCard.value, design: design.value,
+    width: cardSettings.width, height: cardSettings.height, quantity: 1,
     front: draftFaces.value[0], back: draftFaces.value[1] ?? [],
   })
   draftStatus.value = '인쇄 목록에 추가했습니다.'
@@ -176,9 +181,8 @@ async function printCards() {
 
       <div class="editor-grid" id="editor">
         <section class="panel">
-          <h2>카드 설정</h2>
           <label>디자인
-            <select v-model="templateId" :disabled="!templates.length">
+            <select v-model="cardSettings.templateId" :disabled="!templates.length">
               <option v-for="template in templates" :key="template.templateId" :value="template.templateId">
                 {{ template.templateName }}
               </option>
@@ -188,30 +192,42 @@ async function printCards() {
             <button v-if="!templates.length" type="button" @click="loadTemplates">다시 불러오기</button>
           </div>
           <div class="row">
-            <label>가로 (mm)<input v-model.number="width" type="number" min="0.01" max="190" step="0.01"></label>
-            <label>세로 (mm)<input v-model.number="height" type="number" min="0.01" max="277" step="0.01"></label>
+            <label>가로 (mm)<input v-model.number="cardSettings.width" type="number" min="0.01" max="190" step="0.01"></label>
+            <label>세로 (mm)<input v-model.number="cardSettings.height" type="number" min="0.01" max="277" step="0.01"></label>
           </div>
           <p v-if="!canPreview" class="notice">A4 인쇄 영역은 최대 190 × 277mm입니다.</p>
           <label>인쇄 면
-            <select v-model="duplex"><option :value="false">단면 · 전체 언어</option><option :value="true">양면 · 한국어 앞면, 번역 뒷면</option></select>
+            <select v-model="cardSettings.duplex"><option :value="false">단면 · 선택한 언어</option><option :value="true">양면 · 첫 언어 앞면, 나머지 뒷면</option></select>
           </label>
+          <fieldset class="language-settings">
+            <legend>카드에 표시할 언어</legend>
+            <label v-for="language in languageOptions" :key="language.tag">
+              <input v-model="displaySettings.languageTags" type="checkbox" :value="language.tag">
+              {{ language.label }}
+            </label>
+          </fieldset>
           <div v-if="canPreview" ref="previewArea" class="faces design-sample">
             <div v-for="(face, index) in draftFaces" :key="index" :style="draftStyle">
-              <CardFace v-bind="draftCard" :descriptions="face" />
+              <CardFace :card="draftCard" :design="design" :descriptions="face" />
             </div>
           </div>
         </section>
 
         <section class="panel">
-          <h2>한국어 원문</h2>
-          <p>약품 정보만 입력해 주세요. 환자의 이름이나 연락처는 입력하지 마세요.</p>
-          <label>약품명 <AutoGrowTextarea v-model="name" maxlength="100" @update:model-value="sourceChanged" /></label>
+          <label>약품명 <AutoGrowTextarea v-model="cardInfo.name" maxlength="100" @update:model-value="sourceChanged" /></label>
           <div class="row">
-            <label>용량·규격 <input v-model="capacity" maxlength="100"></label>
-            <label>가격 (원) <input v-model.number="price" type="number" min="0" max="2147483647" step="1"></label>
+            <label>수량 (선택) <input v-model="cardInfo.quantity" maxlength="100" placeholder="예: 1ea"></label>
+            <label>용량·규격 (선택) <input v-model="cardInfo.capacity" maxlength="100" placeholder="예: 10mL"></label>
+            <label>가격 앞 구분자
+            <select v-model="displaySettings.priceSeparator">
+              <option value="slash">슬래시 ( / )</option>
+              <option value="space">공백</option>
+            </select>
+          </label>
+          <label>가격 (원, 선택) <input v-model.number="cardInfo.price" type="number" min="0" max="2147483647" step="1"></label>
           </div>
           <p v-if="!validPrice" class="notice">가격은 0~2,147,483,647 사이의 정수로 입력하세요.</p>
-          <label>설명 <textarea v-model="description" rows="6" @input="sourceChanged"></textarea></label>
+          <label>설명 <textarea v-model="cardInfo.description" rows="6" @input="sourceChanged"></textarea></label>
           <div class="footer-row">
             <span :class="{ notice: sourceLength > 500 }">설명 {{ sourceLength }} / 500자</span>
             <button class="button" :disabled="busy || !source || sourceLength > 500" @click="translate">자동 번역</button>
@@ -230,7 +246,7 @@ async function printCards() {
           </div>
         </div>
         <p v-if="printDraftIssue" class="notice">{{ printDraftIssue }}</p>
-        <p v-else>카드 설정의 미리보기에서 세 언어의 번역을 원문과 대조한 뒤 추가하세요.</p>
+        <p v-else-if="reviewLanguages">미리보기의 {{ reviewLanguages }} 번역을 원문과 대조한 뒤 추가하세요.</p>
         <p v-if="previewOverflow" class="notice">카드에 내용이 다 들어가지 않습니다. 카드 규격을 늘려 주세요.</p>
         <button class="button" :disabled="Boolean(printDraftIssue) || previewOverflow" @click="confirmReviewAndAddToPrint">인쇄 목록에 추가</button>
         <p class="notice" role="status">{{ draftStatus }}</p>
