@@ -1,7 +1,32 @@
 <script setup lang="ts">
+import { QHeader, QLayout, QPageContainer } from 'quasar'
+import PrintQueue from './PrintQueue.vue'
+import { usePrintQueueStore } from './stores/printQueue'
 import './style.css'
+
+const queue = usePrintQueueStore()
 </script>
 
 <template>
-  <router-view />
+  <QLayout class="workspace" view="hHh Lpr fFf">
+    <QHeader class="site-header">
+      <header class="top">
+        <RouterLink class="site-logo" to="/">MediLingo</RouterLink>
+        <nav aria-label="주 메뉴">
+          <RouterLink to="/" active-class="nav-active">대시보드</RouterLink>
+          <RouterLink to="/cards/create" active-class="nav-active">카드 제작</RouterLink>
+          <RouterLink to="/cards" exact-active-class="nav-active" active-class="">내 카드</RouterLink>
+        </nav>
+        <button type="button" @click="queue.drawerOpen = true">인쇄목록 ({{ queue.count }})</button>
+      </header>
+    </QHeader>
+    <QPageContainer>
+      <RouterView v-slot="{ Component }">
+        <KeepAlive include="CardCreatePage">
+          <component :is="Component" />
+        </KeepAlive>
+      </RouterView>
+    </QPageContainer>
+    <PrintQueue />
+  </QLayout>
 </template>
