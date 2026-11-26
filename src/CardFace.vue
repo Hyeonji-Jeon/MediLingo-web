@@ -3,12 +3,15 @@ export type CardDetails = {
   name: string
   emphasis: string
   specs: string
+  price: string
   discount?: { prefix: string; regular: string; sale: string }
 }
 export type CardDescription = { language: string; text: string }
 </script>
 
 <script setup lang="ts">
+import CardPrice from './CardPrice.vue'
+
 defineProps<{
   card: CardDetails
   descriptions: CardDescription[]
@@ -21,10 +24,7 @@ defineProps<{
     <header v-if="card.name.trim() || card.emphasis" class="card-header">
       <strong v-if="card.name.trim()" class="card-name">{{ card.name }}</strong>
       <div v-if="card.emphasis" class="card-emphasis">{{ card.emphasis }}</div>
-      <div v-if="card.specs" class="card-specs">
-        <template v-if="card.discount">{{ card.discount.prefix }}<s>{{ card.discount.regular }}</s> → <strong class="discount-price">{{ card.discount.sale }}</strong></template>
-        <template v-else>{{ card.specs }}</template>
-      </div>
+      <CardPrice v-if="design !== 'shelf-coral'" :card="card" />
     </header>
     <div v-if="descriptions.length" class="card-descriptions">
       <div v-for="description in descriptions" :key="description.language"
@@ -32,5 +32,6 @@ defineProps<{
         <p class="card-description">{{ description.text }}</p>
       </div>
     </div>
+    <CardPrice v-if="design === 'shelf-coral'" :card="card" />
   </article>
 </template>

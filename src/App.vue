@@ -26,7 +26,6 @@ const applyDiscount = ref(false)
 const discountPrice = ref<number | ''>('')
 const displaySettings = reactive({
   languageTags: languageOptions.map(({ tag }) => tag),
-  priceSeparator: 'slash' as 'slash' | 'space',
 })
 const translations = ref(['', '', ''])
 const translationStatus = ref('')
@@ -57,11 +56,12 @@ const selectedTemplate = computed(() => templates.value.find(item => item.templa
 const design = computed(() => selectedTemplate.value?.templateKey ?? 'print-monochrome')
 const canPreview = computed(() => validSize(cardSettings.width, cardSettings.height))
 const draftCard = computed(() => {
-  const specs = formatCardSpecs(cardInfo.quantity, cardInfo.capacity, formattedPrice.value, displaySettings.priceSeparator)
+  const specs = formatCardSpecs(cardInfo.quantity, cardInfo.capacity, formattedPrice.value)
   return {
     name: cardInfo.name,
     emphasis: cardInfo.emphasis.trim(),
     specs,
+    price: formattedPrice.value,
     discount: applyDiscount.value && !discountIssue.value && typeof discountPrice.value === 'number'
       ? {
         prefix: specs.slice(0, -formattedPrice.value.length),

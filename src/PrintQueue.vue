@@ -56,7 +56,7 @@ async function printCards() {
         <div v-for="item in items" :key="item.id" class="queue-row">
           <span>
             {{ item.card.name }} · {{ item.width }} × {{ item.height }}mm
-            <small v-if="item.card.discount" class="queue-discount">{{ item.card.discount.prefix }}<s>{{ item.card.discount.regular }}</s> → <strong class="discount-price">{{ item.card.discount.sale }}</strong></small>
+            <small v-if="item.card.discount" class="queue-discount">{{ item.card.discount.prefix }}<s class="discount-original">{{ item.card.discount.regular }}</s> <span class="discount-arrow">→</span> <strong class="discount-price">{{ item.card.discount.sale }}</strong></small>
           </span>
           <label>수량 <input v-model.number="item.quantity" type="number" min="1" step="1"></label>
           <button type="button" @click="queue.remove(item.id)">제거</button>

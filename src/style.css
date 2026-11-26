@@ -119,7 +119,9 @@ button:disabled { opacity: .55; cursor: default; }
 .card-emphasis { color: inherit; font-weight: 650; white-space: pre-wrap; }
 .card-name + .card-emphasis { margin-top: .75mm; }
 .card-specs { font-size: 9pt; }
-.discount-price { font-weight: 750; }
+.discount-original { font-weight: 400; }
+.discount-arrow { font-size: 1.25em; line-height: 1; }
+.card-price, .discount-price { font-weight: 750; }
 .card-specs {
   text-align: right; font-weight: 600; font-variant-numeric: tabular-nums;
 }
@@ -140,10 +142,9 @@ button:disabled { opacity: .55; cursor: default; }
   border-color: #b58274; border-radius: 2mm;
 }
 .card-face[data-design="shelf-coral"] .card-name { color: #963f2d; }
-.card-face[data-design="shelf-coral"] .card-descriptions {
-  border-top: .25mm solid #d9aca0; padding-top: 1.5mm;
+.card-face[data-design="shelf-coral"] .card-specs {
+  margin-top: auto; color: #733122; text-align: center; font-size: 11pt;
 }
-.card-face[data-design="shelf-coral"] .card-specs { order: 1; color: #733122; text-align: center; }
 .card-face[data-design="shelf-navy"] { border-left: 1.6mm solid #193b60; }
 .card-face[data-design="shelf-navy"] .card-header { border-bottom: .6mm solid #c58733; padding-bottom: .75mm; }
 .card-face[data-design="shelf-navy"] .card-name { color: #193b60; }
