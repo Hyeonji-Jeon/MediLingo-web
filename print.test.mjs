@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { packSheets, validTranslation } from './src/print.mjs'
+import { packSheets } from './src/print.mjs'
 
 test('allocates a new sheet and mirrors back positions for long-edge duplex', () => {
   const sheets = packSheets([{ width: 90, height: 130, quantity: 5 }])
@@ -24,8 +24,3 @@ test('keeps exact fits and rejects overlarge cards and invalid quantities', () =
   }
 })
 
-test('requires a non-empty translation within the character limit', () => {
-  assert.equal(validTranslation('약'.repeat(500)), true)
-  assert.equal(validTranslation(' '), false)
-  assert.equal(validTranslation('x'.repeat(501)), false)
-})

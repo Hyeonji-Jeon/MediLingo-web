@@ -47,7 +47,3 @@ export function packSheets(items) {
   return sheets
 }
 
-/** @param {string} translation */
-export function validTranslation(translation) {
-  return translation.trim() !== '' && [...translation].length <= 500
-}

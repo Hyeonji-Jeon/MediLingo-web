@@ -2,7 +2,7 @@
 defineProps<{
   name: string
   capacityAndPrice: string
-  descriptions: { language: string; name?: string; text: string }[]
+  descriptions: { language: string; text: string }[]
   design: string
 }>()
 </script>
@@ -16,7 +16,6 @@ defineProps<{
     <div v-if="descriptions.length" class="card-descriptions">
       <div v-for="description in descriptions" :key="description.language"
         class="card-language" :lang="description.language">
-        <div v-if="description.name?.trim()" class="card-translated-name">{{ description.name }}</div>
         <p v-if="description.text.trim()" class="card-description">{{ description.text }}</p>
       </div>
     </div>

@@ -12,16 +12,6 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return result.data
 }
 
-async function translateText(descriptionKo: string, signal: AbortSignal) {
-  const data = await request<{ translations: Translation[] }>('/card/translation', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ descriptionKo }),
-    signal,
-  })
-  return new Map(data.translations.map(({ languageCode, description }) => [languageCode, description]))
-}
-
 export const useCardApiStore = defineStore('cardApi', {
   state: () => ({
     templates: [] as Template[],
@@ -40,22 +30,16 @@ export const useCardApiStore = defineStore('cardApi', {
         this.templateStatus = '디자인을 불러오지 못했습니다.'
       }
     },
-    async translate(name: string, descriptionKo: string, signal: AbortSignal) {
+    async translate(descriptionKo: string, signal: AbortSignal) {
       this.translating = true
       try {
-        const descriptions = await translateText(descriptionKo, signal)
-        const titleLines: (Map<number, string> | null)[] = []
-        for (const line of name.split(/\r?\n/)) {
-          // Translate each nonempty title line independently so the provider
-          // cannot merge lines or remove blank lines in the original title.
-          titleLines.push(line.trim() ? await translateText(line, signal) : null)
-        }
-        return [...descriptions].map(([languageCode, description]) => ({
-          languageCode,
-          description,
-          name: titleLines.map(line =>
-            line?.get(languageCode)?.trim().replace(/\s*\r?\n\s*/g, ' ') ?? '').join('\n'),
-        }))
+        const data = await request<{ translations: Translation[] }>('/card/translation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ descriptionKo }),
+          signal,
+        })
+        return data.translations
       } finally {
         this.translating = false
       }
