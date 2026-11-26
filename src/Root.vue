@@ -11,13 +11,18 @@ const queue = usePrintQueueStore()
   <QLayout class="workspace" view="hHh Lpr fFf">
     <QHeader class="site-header">
       <header class="top">
-        <RouterLink class="site-logo" to="/">MediLingo</RouterLink>
+        <RouterLink class="site-logo" to="/">
+          <span class="site-logo-mark" aria-hidden="true"></span>
+          <span>Medi<span class="site-logo-accent">Lingo</span></span>
+        </RouterLink>
         <nav aria-label="주 메뉴">
           <RouterLink to="/" active-class="nav-active">대시보드</RouterLink>
           <RouterLink to="/cards/create" active-class="nav-active">카드 제작</RouterLink>
           <RouterLink to="/cards" exact-active-class="nav-active" active-class="">내 카드</RouterLink>
         </nav>
-        <button type="button" @click="queue.drawerOpen = true">인쇄목록 ({{ queue.count }})</button>
+        <button type="button" class="queue-trigger" @click="queue.drawerOpen = true">
+          인쇄목록 <span class="queue-count">{{ queue.count }}</span>
+        </button>
       </header>
     </QHeader>
     <QPageContainer>

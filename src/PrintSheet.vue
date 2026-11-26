@@ -5,13 +5,14 @@ export type PrintItem = {
   id: number; card: CardDetails; design: string; front: CardDescription[]; back: CardDescription[];
   width: number; height: number; quantity: number
 }
+export type PrintPlacement = { item: PrintItem; x: number; y: number; backX: number }
 </script>
 
 <script setup lang="ts">
 import CardFace from './CardFace.vue'
 
 defineProps<{
-  sheet: { item: PrintItem; x: number; y: number; backX: number }[]
+  sheet: PrintPlacement[]
   back: boolean
 }>()
 </script>

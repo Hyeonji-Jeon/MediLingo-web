@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useCardApiStore } from './stores/cardApi'
 import CardFace from './CardFace.vue'
@@ -22,6 +22,8 @@ const queue = usePrintQueueStore()
 const { templates, templateStatus, translating: busy } = storeToRefs(cardApi)
 const cardSettings = reactive({ templateId: undefined as number | undefined, width: 90, height: 65, duplex: false })
 const cardInfo = reactive({ name: '', quantity: '', capacity: '', price: '' as number | '', emphasis: '', description: '' })
+const applyDiscount = ref(false)
+const discountPrice = ref<number | ''>('')
 const displaySettings = reactive({
   languageTags: languageOptions.map(({ tag }) => tag),
   priceSeparator: 'slash' as 'slash' | 'space',
@@ -30,6 +32,8 @@ const translations = ref(['', '', ''])
 const translationStatus = ref('')
 const draftStatus = ref('')
 const previewArea = ref<HTMLElement>()
+const previewWidth = ref(0)
+const viewportHeight = ref(window.innerHeight)
 const previewOverflow = ref(false)
 let translationRequest: AbortController | undefined
 
@@ -39,15 +43,34 @@ const validPrice = computed(() => cardInfo.price === '' || (
 ))
 const formattedPrice = computed(() =>
   cardInfo.price !== '' && validPrice.value ? '₩' + cardInfo.price.toLocaleString('ko-KR') : '')
+const discountIssue = computed(() => {
+  if (!applyDiscount.value) return ''
+  if (!validPrice.value || cardInfo.price === '') return '할인 가격을 적용하려면 정상 가격을 먼저 입력하세요.'
+  if (typeof discountPrice.value !== 'number' || !Number.isInteger(discountPrice.value) || discountPrice.value < 0) {
+    return '할인 가격을 0원 이상의 정수로 입력하세요.'
+  }
+  if (discountPrice.value >= cardInfo.price) return '할인 가격은 정상 가격보다 작아야 합니다.'
+  return ''
+})
 const sourceLength = computed(() => [...source.value].length)
 const selectedTemplate = computed(() => templates.value.find(item => item.templateId === cardSettings.templateId))
 const design = computed(() => selectedTemplate.value?.templateKey ?? 'print-monochrome')
 const canPreview = computed(() => validSize(cardSettings.width, cardSettings.height))
-const draftCard = computed(() => ({
-  name: cardInfo.name,
-  emphasis: cardInfo.emphasis.trim(),
-  specs: formatCardSpecs(cardInfo.quantity, cardInfo.capacity, formattedPrice.value, displaySettings.priceSeparator),
-}))
+const draftCard = computed(() => {
+  const specs = formatCardSpecs(cardInfo.quantity, cardInfo.capacity, formattedPrice.value, displaySettings.priceSeparator)
+  return {
+    name: cardInfo.name,
+    emphasis: cardInfo.emphasis.trim(),
+    specs,
+    discount: applyDiscount.value && !discountIssue.value && typeof discountPrice.value === 'number'
+      ? {
+        prefix: specs.slice(0, -formattedPrice.value.length),
+        regular: formattedPrice.value,
+        sale: '₩' + discountPrice.value.toLocaleString('ko-KR'),
+      }
+      : undefined,
+  }
+})
 const visibleTranslations = computed(() => languages.map(({ tag, label }, code) => ({
   language: tag, label, text: translations.value[code],
 })).filter(({ language }) => displaySettings.languageTags.includes(language)))
@@ -68,6 +91,33 @@ const printDraftIssue = computed(() => {
   return ''
 })
 const draftStyle = computed(() => ({ width: cardSettings.width + 'mm', height: cardSettings.height + 'mm' }))
+const previewGap = 12
+const previewScale = computed(() => {
+  const widthPx = cardSettings.width * 96 / 25.4
+  const heightPx = cardSettings.height * 96 / 25.4
+  const faceCount = draftFaces.value.length
+  const widthPerFace = (previewWidth.value - previewGap * (faceCount - 1)) / faceCount
+  const heightBudget = Math.max(90, viewportHeight.value - 285)
+  return Math.max(0, Math.min(1, widthPerFace / widthPx, heightBudget / heightPx))
+})
+const previewFrameStyle = computed(() => ({
+  width: cardSettings.width * previewScale.value + 'mm',
+  height: cardSettings.height * previewScale.value + 'mm',
+}))
+
+function measureViewport() {
+  viewportHeight.value = window.innerHeight
+}
+
+watch(previewArea, (area, _, onCleanup) => {
+  if (!area) return
+  previewWidth.value = area.clientWidth
+  const observer = new ResizeObserver(([entry]) => {
+    previewWidth.value = entry.contentRect.width
+  })
+  observer.observe(area)
+  onCleanup(() => observer.disconnect())
+})
 
 async function loadTemplates() {
   await cardApi.loadTemplates()
@@ -76,7 +126,9 @@ async function loadTemplates() {
 onMounted(() => {
   void loadTemplates()
   void document.fonts.ready.then(checkPreviewOverflow)
+  window.addEventListener('resize', measureViewport)
 })
+onBeforeUnmount(() => window.removeEventListener('resize', measureViewport))
 onActivated(checkPreviewOverflow)
 
 function sourceChanged() {
@@ -135,22 +187,22 @@ function confirmReviewAndAddToPrint() {
       <div>
         <section class="panel">
           <h2>약품 정보</h2>
-          <label>약품명 <AutoGrowTextarea v-model="cardInfo.name" maxlength="100" @update:model-value="sourceChanged" /></label>
+          <label>약품명 (필수)<AutoGrowTextarea v-model="cardInfo.name" maxlength="100" @update:model-value="sourceChanged" /></label>
           <div class="row">
-            <label>수량 (선택) <input v-model="cardInfo.quantity" maxlength="100" placeholder="예: 1ea"></label>
-            <label>용량·규격 (선택) <input v-model="cardInfo.capacity" maxlength="100" placeholder="예: 10mL"></label>
-            <label>가격 앞 구분자
-              <select v-model="displaySettings.priceSeparator">
-                <option value="slash">슬래시 ( / )</option>
-                <option value="space">공백</option>
-              </select>
+            <label>수량 <input v-model="cardInfo.quantity" maxlength="100" placeholder="예: 1ea"></label>
+            <label>용량·규격 <input v-model="cardInfo.capacity" maxlength="100" placeholder="예: 10mL"></label>
+            <label>가격 (원) <input v-model.number="cardInfo.price" type="number" min="0" max="2147483647" step="1"></label>
+            <label :class="{ 'discount-inactive': !applyDiscount }">할인 가격 (원)
+              <input v-model.number="discountPrice" type="number" min="0" step="1" :disabled="!applyDiscount"
+                :aria-invalid="Boolean(discountIssue)" aria-describedby="discount-price-message">
             </label>
-            <label>가격 (원, 선택) <input v-model.number="cardInfo.price" type="number" min="0" max="2147483647" step="1"></label>
-          </div>
+          </div>            
+          <label class="discount-toggle"><input type="checkbox" v-model="applyDiscount">할인 가격 적용</label>
+          <p id="discount-price-message" class="notice" role="status">{{ discountIssue }}</p>
           <p v-if="!validPrice" class="notice">가격은 0~2,147,483,647 사이의 정수로 입력하세요.</p>
-          <label>설명 <textarea v-model="cardInfo.description" rows="6" @input="sourceChanged"></textarea></label>
+          <label>설명 <textarea v-model="cardInfo.description" rows="3" @input="sourceChanged"></textarea></label>
           <div class="footer-row">
-            <span :class="{ notice: sourceLength > 500 }">설명 {{ sourceLength }} / 500자</span>
+            <span :class="{ notice: sourceLength > 500 }"> {{ sourceLength }} / 500자</span>
             <button class="button" :disabled="busy || !source || sourceLength > 500" @click="translate">자동 번역</button>
           </div>
           <p class="notice" role="status">{{ translationStatus }}</p>
@@ -159,8 +211,8 @@ function confirmReviewAndAddToPrint() {
           <h2>번역 검토</h2>
           <div class="languages">
             <div v-for="(language, code) in languages" :key="code">
-              <label>{{ language.label }} 설명
-                <textarea v-model="translations[code]" rows="6" :lang="language.tag" :disabled="busy"></textarea>
+              <label>{{ language.label }}
+                <textarea v-model="translations[code]" rows="3" :lang="language.tag" :disabled="busy"></textarea>
               </label>
             </div>
           </div>
@@ -169,6 +221,7 @@ function confirmReviewAndAddToPrint() {
       
       <aside class="panel sticky-preview">
       <div>
+        <h2>카드 미리보기</h2>
           <label>디자인
             <select v-model="cardSettings.templateId" :disabled="!templates.length">
               <option v-for="template in templates" :key="template.templateId" :value="template.templateId">
@@ -195,16 +248,16 @@ function confirmReviewAndAddToPrint() {
             </label>
           </fieldset>
         </div>
-        <h2>카드 미리보기</h2>
         <div v-if="canPreview" ref="previewArea" class="faces design-sample">
           <div v-for="(face, index) in draftFaces" :key="index" :style="draftStyle">
             <CardFace :card="draftCard" :design="design" :descriptions="face" />
           </div>
         </div>
-        <p v-if="printDraftIssue" class="notice">{{ printDraftIssue }}</p>
-        <p v-else-if="reviewLanguages">미리보기의 {{ reviewLanguages }} 번역을 원문과 대조한 뒤 추가하세요.</p>
+        <p v-if="printDraftIssue && printDraftIssue !== discountIssue" class="notice">{{ printDraftIssue }}</p>
         <p v-if="previewOverflow" class="notice">카드에 내용이 다 들어가지 않습니다. 카드 규격을 늘려 주세요.</p>
-        <button class="button" :disabled="Boolean(printDraftIssue) || previewOverflow" @click="confirmReviewAndAddToPrint">인쇄 목록에 추가</button>
+        <div class="preview-actions">
+          <button class="button" :disabled="Boolean(printDraftIssue) || previewOverflow" @click="confirmReviewAndAddToPrint">인쇄 목록에 추가</button>
+        </div>
         <p class="notice" role="status">{{ draftStatus }}</p>
       </aside>
     </div>
