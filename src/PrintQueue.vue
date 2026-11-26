@@ -47,10 +47,9 @@ async function printCards() {
 
 <template>
   <QDrawer v-model="drawerOpen" side="right" overlay bordered :width="720">
-    <section class="queue-drawer" aria-label="인쇄목록">
+    <section id="print-queue" class="queue-drawer" aria-label="인쇄목록">
       <header class="footer-row">
         <h2>인쇄목록</h2>
-        <button type="button" @click="drawerOpen = false">닫기</button>
       </header>
       <p v-if="!items.length">인쇄목록이 비어 있습니다.</p>
       <template v-else>

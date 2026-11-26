@@ -88,7 +88,7 @@ const printDraftIssue = computed(() => {
   if (!cardInfo.name.trim()) return '인쇄하려면 약품명을 입력하세요.'
   if (sourceLength.value > 500) return '한국어 설명을 500자 이내로 입력하세요.'
   if (!validPrice.value || !canPreview.value) return '가격과 카드 규격을 확인하세요.'
-  return ''
+  return discountIssue.value
 })
 const draftStyle = computed(() => ({ width: cardSettings.width + 'mm', height: cardSettings.height + 'mm' }))
 const previewGap = 12
