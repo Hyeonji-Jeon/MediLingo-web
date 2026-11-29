@@ -10,6 +10,7 @@ import { formatCardSpecs } from './cardDisplay.mjs'
 import { validSize } from './print.mjs'
 
 defineOptions({ name: 'CardCreatePage' })
+const props = defineProps<{ cardId?: number }>()
 
 const languages = [
   { label: '영어', tag: 'en' },
@@ -29,6 +30,10 @@ const displaySettings = reactive({
 })
 const translations = ref(['', '', ''])
 const translationStatus = ref('')
+const saveStatus = ref('')
+const saveBusy = ref(false)
+const editReady = ref(!props.cardId)
+const savedCategory = ref<string | null>(null)
 const draftStatus = ref('')
 const previewArea = ref<HTMLElement>()
 const previewWidth = ref(0)
@@ -84,6 +89,7 @@ const draftFaces = computed(() => cardSettings.duplex
 const reviewLanguages = computed(() => visibleTranslations.value.filter(({ text }) => text.trim())
   .map(({ label }) => label).join('·'))
 const printDraftIssue = computed(() => {
+  if (!editReady.value) return '저장된 카드 정보를 먼저 불러와야 합니다.'
   if (!selectedTemplate.value) return '인쇄하려면 디자인을 선택하세요.'
   if (!cardInfo.name.trim()) return '인쇄하려면 약품명을 입력하세요.'
   if (sourceLength.value > 500) return '한국어 설명을 500자 이내로 입력하세요.'
@@ -91,6 +97,68 @@ const printDraftIssue = computed(() => {
   return discountIssue.value
 })
 const draftStyle = computed(() => ({ width: cardSettings.width + 'mm', height: cardSettings.height + 'mm' }))
+const hasUnsavedDisplayOptions = computed(() => Boolean(cardInfo.quantity.trim() || cardInfo.emphasis.trim() ||
+  applyDiscount.value || cardSettings.duplex || displaySettings.languageTags.length !== languageOptions.length))
+
+watch(() => props.cardId, async (id, _, onCleanup) => {
+  if (!id) return
+  const request = new AbortController()
+  onCleanup(() => request.abort())
+  sourceChanged()
+  editReady.value = false
+  saveStatus.value = '카드를 불러오는 중입니다.'
+  try {
+    const card = await cardApi.getCard(id, request.signal)
+    if (request.signal.aborted) return
+    Object.assign(cardSettings, { templateId: card.templateId, width: card.width, height: card.height, duplex: false })
+    Object.assign(cardInfo, { name: card.mediName, capacity: card.capacity ?? '', price: card.price,
+      description: card.descriptionKo, quantity: '', emphasis: '' })
+    applyDiscount.value = false
+    discountPrice.value = ''
+    displaySettings.languageTags = languageOptions.map(({ tag }) => tag)
+    translations.value = languages.map((_, code) =>
+      card.translations.find(item => item.languageCode === code)?.description ?? '')
+    savedCategory.value = card.category
+    editReady.value = true
+    saveStatus.value = ''
+  } catch (error) {
+    if (!request.signal.aborted) saveStatus.value = error instanceof Error ? error.message : '카드를 불러오지 못했습니다.'
+  }
+}, { immediate: true })
+
+async function saveCard() {
+  const templateId = cardSettings.templateId
+  if (saveBusy.value || busy.value || !editReady.value) return
+  if (!templateId || !cardInfo.name.trim() || !canPreview.value || sourceLength.value > 500) {
+    saveStatus.value = '저장하려면 디자인, 약품명, 규격과 설명 길이를 확인하세요.'
+    return
+  }
+  if (!validPrice.value || cardInfo.price === '') {
+    saveStatus.value = '카드를 저장하려면 정상 가격을 입력하세요.'
+    return
+  }
+  if (discountIssue.value) {
+    saveStatus.value = discountIssue.value
+    return
+  }
+  const id = props.cardId
+  saveBusy.value = true
+  saveStatus.value = ''
+  try {
+    await cardApi.saveCard({
+      templateId, mediName: cardInfo.name, category: savedCategory.value,
+      capacity: cardInfo.capacity.trim() || null, price: cardInfo.price, descriptionKo: source.value,
+      width: cardSettings.width, height: cardSettings.height,
+      translations: translations.value.flatMap((description, languageCode) =>
+        description.trim() ? [{ description, languageCode }] : []),
+    }, id)
+    if (props.cardId === id) saveStatus.value = id ? '카드를 수정했습니다.' : '내 카드에 저장했습니다.'
+  } catch (error) {
+    if (props.cardId === id) saveStatus.value = error instanceof Error ? error.message : '카드를 저장하지 못했습니다.'
+  } finally {
+    saveBusy.value = false
+  }
+}
 const previewGap = 12
 const previewScale = computed(() => {
   const widthPx = cardSettings.width * 96 / 25.4
@@ -182,7 +250,7 @@ function confirmReviewAndAddToPrint() {
 
 <template>
   <main id="editor">
-    <h1 class="page-title">카드 제작</h1>
+    <h1 class="page-title">{{ cardId ? '카드 수정' : '카드 제작' }}</h1>
     <div class="create-grid">
       <div>
         <section class="panel">
@@ -256,8 +324,10 @@ function confirmReviewAndAddToPrint() {
         <p v-if="printDraftIssue && printDraftIssue !== discountIssue" class="notice">{{ printDraftIssue }}</p>
         <p v-if="previewOverflow" class="notice">카드에 내용이 다 들어가지 않습니다. 카드 규격을 늘려 주세요.</p>
         <div class="preview-actions">
+          <button type="button" :disabled="saveBusy || busy || !editReady" @click="saveCard">{{ cardId ? '수정 저장' : '카드 저장' }}</button>
           <button class="button" :disabled="Boolean(printDraftIssue) || previewOverflow" @click="confirmReviewAndAddToPrint">인쇄 목록에 추가</button>
         </div>
+        <p class="notice" role="status">{{ saveStatus }}</p>
         <p class="notice" role="status">{{ draftStatus }}</p>
       </aside>
     </div>

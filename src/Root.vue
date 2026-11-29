@@ -32,7 +32,7 @@ const headerHeight = ref(0)
     <QPageContainer>
       <RouterView v-slot="{ Component }">
         <KeepAlive include="CardCreatePage">
-          <component :is="Component" />
+          <component :is="Component" :key="$route.name" />
         </KeepAlive>
       </RouterView>
     </QPageContainer>

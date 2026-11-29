@@ -8,8 +8,9 @@ export default defineRouter(() => createRouter({
   history: createWebHistory(),
   scrollBehavior: (_to, _from, savedPosition) => savedPosition ?? { top: 0 },
   routes: [
-    { path: '/', component: DashboardPage },
-    { path: '/cards/create', component: CardCreatePage },
-    { path: '/cards', component: MyCardsPage },
+    { path: '/', name: 'dashboard', component: DashboardPage },
+    { path: '/cards/create', name: 'card-create', component: CardCreatePage },
+    { path: '/cards/:id(\\d+)/edit', name: 'card-edit', component: CardCreatePage, props: route => ({ cardId: Number(route.params.id) }) },
+    { path: '/cards', name: 'cards', component: MyCardsPage },
   ],
 }))
