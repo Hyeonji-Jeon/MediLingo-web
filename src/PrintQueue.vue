@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { QDialog, QDrawer } from 'quasar'
 import PrintSheet from './PrintSheet.vue'
@@ -14,7 +14,6 @@ const activePage = computed(() => Math.min(pageIndex.value, Math.max(0, pages.va
 const currentPage = computed(() => pages.value[activePage.value])
 const fullPreview = ref(false)
 const printStatus = ref('')
-const printing = ref(false)
 const printArea = ref<HTMLElement>()
 
 function openFullPreview() {
@@ -22,24 +21,17 @@ function openFullPreview() {
   fullPreview.value = true
 }
 
-async function printCards() {
-  if (!valid.value || printing.value) return
+function printCards() {
+  const area = printArea.value
+  if (!valid.value || !area) return
   printStatus.value = ''
-  printing.value = true
-  const finishPrint = () => { printing.value = false }
   try {
-    await nextTick()
-    await document.fonts.ready
-    if (!valid.value || hasCardOverflow(printArea.value)) {
+    if (hasCardOverflow(area)) {
       printStatus.value = '수량과 카드 크기를 확인하세요. 내용이 잘리는 카드는 규격을 늘려 다시 추가해 주세요.'
-      finishPrint()
       return
     }
-    window.addEventListener('afterprint', finishPrint, { once: true })
     window.print()
   } catch {
-    window.removeEventListener('afterprint', finishPrint)
-    finishPrint()
     printStatus.value = '인쇄 창을 열지 못했습니다. 다시 시도해 주세요.'
   }
 }
@@ -81,7 +73,7 @@ async function printCards() {
   </QDrawer>
 
   <QDialog v-model="fullPreview">
-    <section class="print-dialog panel" aria-labelledby="print-preview-title">
+    <div class="print-dialog panel" aria-labelledby="print-preview-title">
       <header class="footer-row">
         <h2 id="print-preview-title">A4 전체 미리보기</h2>
         <button type="button" @click="fullPreview = false">닫기</button>
@@ -94,12 +86,12 @@ async function printCards() {
         </div>
       </div>
       <p class="notice" role="status">{{ printStatus }}</p>
-      <button type="button" class="button" :disabled="!valid || printing" @click="printCards">최종 인쇄</button>
-    </section>
+      <button type="button" class="button" :disabled="!valid || !printArea" @click.stop="printCards">최종 인쇄</button>
+    </div>
   </QDialog>
 
   <Teleport to="body">
-    <div v-if="printing && valid" ref="printArea" class="print-area" aria-hidden="true">
+    <div v-if="fullPreview && valid" ref="printArea" class="print-area" aria-hidden="true">
       <PrintSheet v-for="(page, index) in pages" :key="index" :sheet="page.sheet" :back="page.back" />
     </div>
   </Teleport>

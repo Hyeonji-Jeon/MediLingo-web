@@ -190,8 +190,10 @@ button:disabled { opacity: .55; cursor: default; }
 .queue-drawer { padding: 20px; height: 100%; overflow: auto; }
 .q-drawer--right { max-width: 100vw; }
 .queue-actions { margin-top: 16px; }
-.print-dialog { width: min(880px, 100%); }
-.full-sheet-scroll { overflow: auto; max-height: 64vh; margin-bottom: 14px; }
+.q-dialog__inner > .print-dialog { width: min(880px, 100%); display: flex; flex-direction: column; border-radius: 14px; }
+.print-dialog > :not(.full-sheet-scroll) { flex-shrink: 0; }
+.print-dialog > .button { align-self: flex-start; }
+.full-sheet-scroll { min-height: 0; overflow: auto; max-height: 64vh; margin-bottom: 14px; }
 .full-sheet-scroll .fitted-sheet { width: min(100%, 39vh, 210mm); }
 .full-sheet-scroll > div + div { margin-top: 20px; }
 .sheet { position: relative; background: white; width: 210mm; height: 297mm; }
