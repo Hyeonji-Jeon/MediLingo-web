@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { QIcon } from 'quasar'
 import CardFace from '../CardFace.vue'
 import { formatCardSpecs } from '../cardDisplay.mjs'
 import { hasCardOverflow } from '../printOverflow'
@@ -8,6 +9,7 @@ import { usePrintQueueStore } from '../stores/printQueue'
 
 const api = useCardApiStore()
 const queue = usePrintQueueStore()
+const deleteOutline = 'M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1zM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7z'
 const cards = ref<SavedCardSummary[]>([])
 const selected = ref<SavedCard>()
 const keyword = ref('')
@@ -159,7 +161,7 @@ onBeforeUnmount(() => {
               <td>{{ formatDate(card.regAt) }}</td>
               <td><button type="button" class="saved-card-icon-button" :disabled="deletingId !== undefined"
                 :aria-label="card.mediName + ' 삭제'" title="삭제" @click.stop="deleteCard(card.cardId)">
-                <span class="trash-icon" aria-hidden="true"></span>
+                <QIcon :name="deleteOutline" size="20px" aria-hidden="true" />
               </button></td>
             </tr>
           </tbody>

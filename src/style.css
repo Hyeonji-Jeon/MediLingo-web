@@ -103,10 +103,6 @@ button:disabled { opacity: .55; cursor: default; }
   display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0;
 }
 .saved-card-close { font-size: 1.35rem; line-height: 1; }
-.trash-icon { position: relative; width: 11px; height: 11px; margin-top: 4px; border: 1.5px solid currentColor; border-radius: 0 0 2px 2px; }
-.trash-icon::before, .trash-icon::after { content: ""; position: absolute; background: currentColor; }
-.trash-icon::before { width: 15px; height: 1.5px; top: -4px; left: -3.5px; }
-.trash-icon::after { width: 5px; height: 1.5px; top: -6px; left: 1.5px; }
 .saved-cards-list { overflow-x: auto; }
 .saved-cards-table { width: 100%; min-width: 470px; border-collapse: collapse; }
 .saved-cards-table th, .saved-cards-table td { padding: 10px 16px; border-bottom: 1px solid #d6e4e4; text-align: left; }
