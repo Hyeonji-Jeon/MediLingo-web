@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { useAuthStore } from './auth'
 
 type Template = { templateId: number; templateName: string; templateKey: string | null }
 type Translation = { languageCode: number; description: string }
@@ -25,7 +26,7 @@ export type SavedCard = CardPayload & { cardId: number; regAt: number; modAt: nu
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch('/api/medilingo/v1' + path, options)
   if (response.status === 401 && !import.meta.env.DEV) {
-    window.location.assign('/login')
+    useAuthStore().redirectToLogin()
   }
   const result = await response.json().catch(() => null)
   if (!response.ok || result?.code !== 0) {

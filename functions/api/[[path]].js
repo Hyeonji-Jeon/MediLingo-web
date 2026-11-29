@@ -5,6 +5,9 @@ export function onRequest(context) {
   const url = new URL(request.url)
   const method = request.method
   const path = url.pathname
+  if (method === 'GET' && path === '/api/session') {
+    return callBackend(context, '/internal/auth/session')
+  }
   const prefix = '/api/medilingo/v1'
   const allowed = (method === 'GET' && [prefix + '/template/list', prefix + '/card/list'].includes(path)) ||
     (method === 'POST' && [prefix + '/card/detail', prefix + '/card/translation'].includes(path)) ||

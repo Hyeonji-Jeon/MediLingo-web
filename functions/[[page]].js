@@ -30,8 +30,8 @@ export async function onRequest(context) {
   const { request } = context
   const path = new URL(request.url).pathname
   const logout = path === '/logout'
-  if (path === '/login' || logout) {
-    if (request.method === 'GET') return authPage(logout)
+  if (path === '/login' || (logout && request.method === 'POST')) {
+    if (request.method === 'GET') return authPage(false)
     if (request.method !== 'POST') return authPage(logout, 405)
     if (!sameOrigin(request)) return authPage(logout, 403, '허용되지 않은 출처의 요청입니다.')
     const upstream = await callBackend(context, '/internal/auth' + path, { clientIP: !logout })
@@ -45,6 +45,7 @@ export async function onRequest(context) {
   const session = await callBackend(context, '/internal/auth/session', { method: 'GET' })
   if (session.status === 401) return redirect('/login')
   if (session.status !== 204) return authPage(false, 503, '인증 서비스에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.')
+  if (logout) return authPage(true)
   const page = await context.next()
   const headers = new Headers(page.headers)
   headers.set('Cache-Control', 'private, no-store')

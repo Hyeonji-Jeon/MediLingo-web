@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { onRequest as api } from './functions/api/[[path]].js'
 import { onRequest as page } from './functions/[[page]].js'
+import { onRequest as home } from './functions/index.js'
 
 test('Pages preserves the Render session checks and protects writes and login forms', async (t) => {
   const origin = 'https://test.pages.dev'
@@ -41,11 +42,21 @@ test('Pages preserves the Render session checks and protects writes and login fo
   assert.equal((await api(context('/api/medilingo/v1/card/detail', 'POST', true, 'https://other.example'))).status, 403)
   assert.equal(requests, 0)
   assert.equal((await page(context('/cards'))).headers.get('Location'), '/login')
+  assert.equal((await page(context('/card'))).headers.get('Location'), '/login')
+  for (const path of ['/test', '/unlisted/nested', '/logout']) {
+    const anonymous = context(path)
+    anonymous.next = () => assert.fail('anonymous requests must not receive the SPA shell')
+    assert.equal((await page(anonymous)).headers.get('Location'), '/login')
+  }
+  assert.equal((await home(context('/'))).headers.get('Location'), '/login')
+  assert.equal((await api(context('/api/session'))).status, 401)
+  assert.equal((await api(context('/api/session', 'GET', true))).status, 204)
   assert.equal((await api(context('/api/medilingo/v1/card/list'))).status, 401)
   const loggedIn = await page(context('/login', 'POST'))
   assert.equal(loggedIn.status, 303)
   assert.match(loggedIn.headers.get('Set-Cookie'), /HttpOnly/)
   assert.equal(await (await page(context('/cards', 'GET', true))).text(), 'application')
+  assert.equal(await (await page(context('/test', 'GET', true))).text(), 'application')
   const result = await api(context('/api/medilingo/v1/card/list', 'GET', true))
   assert.equal(result.status, 200)
   assert.equal(result.headers.get('Set-Cookie'), null)

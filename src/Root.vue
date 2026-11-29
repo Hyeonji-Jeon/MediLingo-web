@@ -1,17 +1,24 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { QHeader, QLayout, QPageContainer, QResizeObserver } from 'quasar'
 import PrintQueue from './PrintQueue.vue'
 import { usePrintQueueStore } from './stores/printQueue'
+import { useAuthStore } from './stores/auth'
 import './style.css'
 
 const queue = usePrintQueueStore()
 const headerHeight = ref(0)
 const showLogout = !import.meta.env.DEV
+const auth = useAuthStore()
+const route = useRoute()
+const showWorkspace = computed(() =>
+  !showLogout || (auth.status === 'authenticated' && route.matched.length > 0))
+const reload = () => window.location.reload()
 </script>
 
 <template>
-  <QLayout class="workspace" view="hHh Lpr fFf" :style="{ '--site-header-height': headerHeight + 'px' }">
+  <QLayout v-if="showWorkspace" class="workspace" view="hHh Lpr fFf" :style="{ '--site-header-height': headerHeight + 'px' }">
     <QHeader class="site-header">
       <QResizeObserver @resize="headerHeight = $event.height" />
       <header class="top">
@@ -40,4 +47,22 @@ const showLogout = !import.meta.env.DEV
     </QPageContainer>
     <PrintQueue />
   </QLayout>
+  <main v-else class="auth-loading" role="status" :aria-busy="auth.status === 'pending' || auth.status === 'authenticated'">
+    <template v-if="auth.status === 'unavailable'">
+      <p>로그인 상태를 확인할 수 없습니다.</p>
+      <button type="button" class="queue-trigger" @click="reload">다시 시도</button>
+    </template>
+    <p v-else>{{ auth.status === 'anonymous' ? '로그인 화면으로 이동하고 있습니다.' : '로그인 상태를 확인하고 있습니다.' }}</p>
+  </main>
 </template>
+
+<style scoped>
+.auth-loading {
+  min-height: 100vh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 1rem;
+  text-align: center;
+}
+</style>
