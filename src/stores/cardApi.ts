@@ -24,6 +24,9 @@ export type SavedCard = CardPayload & { cardId: number; regAt: number; modAt: nu
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch('/api/medilingo/v1' + path, options)
+  if (response.status === 401 && !import.meta.env.DEV) {
+    window.location.assign('/login')
+  }
   const result = await response.json().catch(() => null)
   if (!response.ok || result?.code !== 0) {
     throw new Error(result?.data?.message || '서버 요청에 실패했습니다.')

@@ -7,6 +7,7 @@ import './style.css'
 
 const queue = usePrintQueueStore()
 const headerHeight = ref(0)
+const showLogout = !import.meta.env.DEV
 </script>
 
 <template>
@@ -22,6 +23,7 @@ const headerHeight = ref(0)
           <RouterLink to="/" active-class="nav-active">대시보드</RouterLink>
           <RouterLink to="/cards/create" active-class="nav-active">카드 제작</RouterLink>
           <RouterLink to="/cards" exact-active-class="nav-active" active-class="">내 카드</RouterLink>
+          <a v-if="showLogout" href="/logout">로그아웃</a>
         </nav>
         <button type="button" class="queue-trigger" :aria-expanded="queue.drawerOpen" aria-controls="print-queue"
           @click="queue.drawerOpen = !queue.drawerOpen">
