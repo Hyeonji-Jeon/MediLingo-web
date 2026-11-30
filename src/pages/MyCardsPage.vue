@@ -43,7 +43,7 @@ const descriptions = computed(() => {
   if (!card) return []
   const tags = ['en', 'zh-Hans', 'ja']
   return [
-    { language: 'ko', text: card.descriptionKo },
+    ...(card.koDisplayYn === 0 ? [] : [{ language: 'ko', text: card.descriptionKo }]),
     ...tags.map((language, code) => ({
       language,
       text: card.translations.find(item => item.languageCode === code && item.displayYn !== 0)?.description ?? '',

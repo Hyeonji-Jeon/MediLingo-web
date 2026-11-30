@@ -20,6 +20,7 @@ export type CardPayload = {
   price: number
   discountPrice: number | null
   descriptionKo: string
+  koDisplayYn: 0 | 1
   width: number
   height: number
   translations: CardTranslation[]

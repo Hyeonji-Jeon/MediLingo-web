@@ -112,7 +112,7 @@ watch(() => props.cardId, async (id, _, onCleanup) => {
       description: card.descriptionKo, quantity: card.quantity ?? '', emphasis: '' })
     discountPrice.value = card.discountPrice ?? ''
     applyDiscount.value = discountPrice.value !== ''
-    displaySettings.languageTags = ['ko', ...languages.filter((_, code) =>
+    displaySettings.languageTags = [...(card.koDisplayYn === 0 ? [] : ['ko']), ...languages.filter((_, code) =>
       card.translations.find(item => item.languageCode === code)?.displayYn !== 0).map(({ tag }) => tag)]
     translations.value = languages.map((_, code) =>
       card.translations.find(item => item.languageCode === code)?.description ?? '')
@@ -148,6 +148,7 @@ async function saveCard() {
       quantity: cardInfo.quantity.trim() || null, capacity: cardInfo.capacity.trim() || null,
       price: cardInfo.price, discountPrice: applyDiscount.value && discountPrice.value !== '' ? discountPrice.value : null,
       descriptionKo: source.value,
+      koDisplayYn: displaySettings.languageTags.includes('ko') ? 1 : 0,
       width: cardSettings.width, height: cardSettings.height,
       translations: translations.value.flatMap((description, languageCode) =>
         description.trim() ? [{
