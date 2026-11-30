@@ -3,6 +3,7 @@ import { useAuthStore } from './auth'
 
 type Template = { templateId: number; templateName: string; templateKey: string | null }
 type Translation = { languageCode: number; description: string }
+type CardTranslation = Translation & { displayYn: 0 | 1 }
 export type SavedCardSummary = {
   cardId: number
   mediName: string
@@ -14,12 +15,14 @@ export type CardPayload = {
   templateId: number
   mediName: string
   category: string | null
+  quantity: string | null
   capacity: string | null
   price: number
+  discountPrice: number | null
   descriptionKo: string
   width: number
   height: number
-  translations: Translation[]
+  translations: CardTranslation[]
 }
 export type SavedCard = CardPayload & { cardId: number; regAt: number; modAt: number | null }
 

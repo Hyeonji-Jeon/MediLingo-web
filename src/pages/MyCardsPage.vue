@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { QIcon } from 'quasar'
-import CardFace from '../CardFace.vue'
+import CardFace, { type CardDetails } from '../CardFace.vue'
 import { formatCardSpecs } from '../cardDisplay.mjs'
 import { hasCardOverflow } from '../printOverflow'
 import { useCardApiStore, type SavedCard, type SavedCardSummary } from '../stores/cardApi'
@@ -23,10 +23,21 @@ let detailRequest: AbortController | undefined
 const requestedCardId = ref<number>()
 
 const selectedTemplate = computed(() => api.templates.find(item => item.templateId === selected.value?.templateId))
-const cardPreview = computed(() => selected.value && ({
-  name: selected.value.mediName, emphasis: '', price: formatPrice(selected.value.price),
-  specs: formatCardSpecs('', selected.value.capacity ?? '', formatPrice(selected.value.price)),
-}))
+const cardPreview = computed<CardDetails | undefined>(() => {
+  const card = selected.value
+  if (!card) return
+  const price = formatPrice(card.price)
+  const specs = formatCardSpecs(card.quantity ?? '', card.capacity ?? '', price)
+  return {
+    name: card.mediName,
+    emphasis: '',
+    price,
+    specs,
+    discount: typeof card.discountPrice === 'number'
+      ? { prefix: specs.slice(0, -price.length), regular: price, sale: formatPrice(card.discountPrice) }
+      : undefined,
+  }
+})
 const descriptions = computed(() => {
   const card = selected.value
   if (!card) return []
@@ -35,7 +46,7 @@ const descriptions = computed(() => {
     { language: 'ko', text: card.descriptionKo },
     ...tags.map((language, code) => ({
       language,
-      text: card.translations.find(item => item.languageCode === code)?.description ?? '',
+      text: card.translations.find(item => item.languageCode === code && item.displayYn !== 0)?.description ?? '',
     })),
   ].filter(({ text }) => text.trim())
 })

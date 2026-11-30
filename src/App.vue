@@ -97,9 +97,6 @@ const printDraftIssue = computed(() => {
   return discountIssue.value
 })
 const draftStyle = computed(() => ({ width: cardSettings.width + 'mm', height: cardSettings.height + 'mm' }))
-const hasUnsavedDisplayOptions = computed(() => Boolean(cardInfo.quantity.trim() || cardInfo.emphasis.trim() ||
-  applyDiscount.value || cardSettings.duplex || displaySettings.languageTags.length !== languageOptions.length))
-
 watch(() => props.cardId, async (id, _, onCleanup) => {
   if (!id) return
   const request = new AbortController()
@@ -112,10 +109,11 @@ watch(() => props.cardId, async (id, _, onCleanup) => {
     if (request.signal.aborted) return
     Object.assign(cardSettings, { templateId: card.templateId, width: card.width, height: card.height, duplex: false })
     Object.assign(cardInfo, { name: card.mediName, capacity: card.capacity ?? '', price: card.price,
-      description: card.descriptionKo, quantity: '', emphasis: '' })
-    applyDiscount.value = false
-    discountPrice.value = ''
-    displaySettings.languageTags = languageOptions.map(({ tag }) => tag)
+      description: card.descriptionKo, quantity: card.quantity ?? '', emphasis: '' })
+    discountPrice.value = card.discountPrice ?? ''
+    applyDiscount.value = discountPrice.value !== ''
+    displaySettings.languageTags = ['ko', ...languages.filter((_, code) =>
+      card.translations.find(item => item.languageCode === code)?.displayYn !== 0).map(({ tag }) => tag)]
     translations.value = languages.map((_, code) =>
       card.translations.find(item => item.languageCode === code)?.description ?? '')
     savedCategory.value = card.category
@@ -147,10 +145,16 @@ async function saveCard() {
   try {
     await cardApi.saveCard({
       templateId, mediName: cardInfo.name, category: savedCategory.value,
-      capacity: cardInfo.capacity.trim() || null, price: cardInfo.price, descriptionKo: source.value,
+      quantity: cardInfo.quantity.trim() || null, capacity: cardInfo.capacity.trim() || null,
+      price: cardInfo.price, discountPrice: applyDiscount.value && discountPrice.value !== '' ? discountPrice.value : null,
+      descriptionKo: source.value,
       width: cardSettings.width, height: cardSettings.height,
       translations: translations.value.flatMap((description, languageCode) =>
-        description.trim() ? [{ description, languageCode }] : []),
+        description.trim() ? [{
+          description,
+          languageCode,
+          displayYn: displaySettings.languageTags.includes(languages[languageCode].tag) ? 1 : 0,
+        }] : []),
     }, id)
     if (props.cardId === id) saveStatus.value = id ? '카드를 수정했습니다.' : '내 카드에 저장했습니다.'
   } catch (error) {
